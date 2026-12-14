@@ -15,6 +15,10 @@
         <a th:href="@{/transactions/new}" class="btn btn-primary">記録を追加</a>
     </div>
 
+    <!-- 错误提示：打开/删除不存在的记录等情况，GlobalExceptionHandler 会跳回这里并带上 errorMessage。
+         th:if：有 errorMessage 才显示这个红色提示框，平时不显示 -->
+    <div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
     <table class="table table-striped bg-white align-middle">
         <thead>
         <tr>

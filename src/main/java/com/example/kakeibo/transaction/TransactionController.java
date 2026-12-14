@@ -2,10 +2,10 @@ package com.example.kakeibo.transaction;
 
 import com.example.kakeibo.category.Category;
 import com.example.kakeibo.category.CategoryRepository;
+import com.example.kakeibo.common.BusinessException;
 import com.example.kakeibo.user.User;
 import com.example.kakeibo.user.UserRepository;
 import jakarta.validation.Valid;
-import org.springframework.boot.context.properties.bind.BindResult;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -35,8 +35,10 @@ public class TransactionController {
 
     // ===== 记账一览页 =====
     // 浏览器访问 GET /transactions 时，执行这个方法
+    // 方法名用小写开头的 list：Java 的习惯是"类名大写开头、方法名小写开头"，
+    // 而且 List 和 java.util.List 同名，容易看混
     @GetMapping("/transactions")
-    public String List(Authentication authentication, Model model) {
+    public String list(Authentication authentication, Model model) {
         // 第 1 步：取出当前登录用户的 id
         Long userId = getCurrentUserId(authentication);
         // 第 2 步：向 Service 要这个用户的全部记账
@@ -47,7 +49,6 @@ public class TransactionController {
         model.addAttribute("categoryNames", buildCategoryNameMap(userId));
         // 第 5 步：返回页面名，对应 templates/transactions/list.html
         return "transactions/list";
-
     }
 
     // 辅助方法：生成"分类 id → 分类名"的对照表
@@ -60,7 +61,7 @@ public class TransactionController {
     }
 
     // ===== 新增：显示表单 =====
-// 浏览器访问 GET /transactions/new 时执行
+    // 浏览器访问 GET /transactions/new 时执行
     @GetMapping("/transactions/new")
     public String showCreateForm(Authentication authentication, Model model) {
         Long userId = getCurrentUserId(authentication);
@@ -75,27 +76,51 @@ public class TransactionController {
         // 对应 templates/transactions/form.html
         return "transactions/form";
     }
+    // ===== 新增：保存 =====
+    // 表单提交 POST /transactions 时执行
     @PostMapping("/transactions")
-    public String create(@Valid TransactionForm transactionForm, BindingResult bindingResult,Model model, Authentication authentication){
+    public String create(@Valid TransactionForm transactionForm, BindingResult bindingResult,
+                         Model model, Authentication authentication) {
         Long userId = getCurrentUserId(authentication);
-        if (bindingResult.hasErrors()){
-            prepareForm(model,userId,"/transactions", "記録を追加");
+
+        // 第 1 步：表单校验（@NotNull、@Positive 等注解）没通过，回到表单页显示错误
+        if (bindingResult.hasErrors()) {
+            prepareForm(model, userId, "/transactions", "記録を追加");
             return "transactions/form";
         }
-        transactionService.create(
-        userId,
-        transactionForm.getCategoryId(),
-        transactionForm.getAmount(),
-        transactionForm.getTransactionDate(),
-        transactionForm.getMemo()
-        );
+
+        // 第 2 步：交给 Service 保存
+        try {
+            transactionService.create(
+                    userId,
+                    transactionForm.getCategoryId(),
+                    transactionForm.getAmount(),
+                    transactionForm.getTransactionDate(),
+                    transactionForm.getMemo()
+            );
+        } catch (BusinessException e) {
+            // Service 判断出业务错误（比如分类不属于当前用户）：
+            // 不让它变成 500 错误页面，而是回到表单页，把提示放进 errorMessage，
+            // form.html 顶部的红色提示框会显示它，用户刚才填的内容也还在
+            model.addAttribute("errorMessage", e.getMessage());
+            prepareForm(model, userId, "/transactions", "記録を追加");
+            return "transactions/form";
+        }
+
+        // 第 3 步：保存成功，跳回一览页
         return "redirect:/transactions";
     }
 
+    // ===== 编辑：显示表单 =====
+    // 浏览器访问 GET /transactions/{id}/edit 时执行
+    // 如果记录不存在或不是自己的，getOwned 会抛 BusinessException，
+    // 这里不用 try-catch，交给 GlobalExceptionHandler 统一处理（跳回一览页并显示提示）
     @GetMapping("/transactions/{id}/edit")
-    public String showEditForm(@PathVariable Long id, Authentication authentication,Model model){
+    public String showEditForm(@PathVariable Long id, Authentication authentication, Model model) {
         Long userId = getCurrentUserId(authentication);
-        Transaction transaction = transactionService.getOwened(userId,id );
+        // 取出这条记录（顺便检查是不是当前用户的）
+        Transaction transaction = transactionService.getOwned(userId, id);
+        // 把记录里的值复制到表单对象，页面打开时输入框里就有原来的值
         TransactionForm form = new TransactionForm();
         form.setCategoryId(transaction.getCategoryId());
         form.setAmount(transaction.getAmount());
@@ -119,26 +144,36 @@ public class TransactionController {
             return "transactions/form";
         }
 
-        transactionService.update(
-                userId,
-                id,
-                transactionForm.getCategoryId(),
-                transactionForm.getAmount(),
-                transactionForm.getTransactionDate(),
-                transactionForm.getMemo()
-        );
+        try {
+            transactionService.update(
+                    userId,
+                    id,
+                    transactionForm.getCategoryId(),
+                    transactionForm.getAmount(),
+                    transactionForm.getTransactionDate(),
+                    transactionForm.getMemo()
+            );
+        } catch (BusinessException e) {
+            // 和新增一样：业务错误时回到表单页，在顶部显示提示
+            model.addAttribute("errorMessage", e.getMessage());
+            prepareForm(model, userId, "/transactions/" + id + "/edit", "記録を編集");
+            return "transactions/form";
+        }
         return "redirect:/transactions";
     }
 
+    // ===== 删除 =====
+    // 记录不存在或不是自己的时候，同样交给 GlobalExceptionHandler 处理
     @PostMapping("/transactions/{id}/delete")
-    public String delete(@PathVariable Long id, Authentication authentication){
+    public String delete(@PathVariable Long id, Authentication authentication) {
         Long userId = getCurrentUserId(authentication);
-        transactionService.delete(userId,id);
+        transactionService.delete(userId, id);
         return "redirect:/transactions";
     }
 
+    // 访问网站根目录时，直接跳到一览页
     @GetMapping("/")
-    public String home(){
+    public String home() {
         return "redirect:/transactions";
     }
 

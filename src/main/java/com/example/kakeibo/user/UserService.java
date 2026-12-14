@@ -3,6 +3,7 @@ package com.example.kakeibo.user;
 import com.example.kakeibo.category.Category;
 import com.example.kakeibo.category.CategoryRepository;
 import com.example.kakeibo.category.CategoryType;
+import com.example.kakeibo.common.BusinessException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,8 @@ public class UserService {
     @Transactional
     public User register(RegisterForm form) {
         if (!form.getPassword().equals(form.getConfirmPassword())) {
-            throw new IllegalArgumentException("パスワードが一致しません");
+            // 两次输入的密码不一致：业务错误，提示会显示在注册页上
+            throw new BusinessException("パスワードが一致しません");
         }
         if (userRepository.existsByEmail(form.getEmail())) {
             throw new EmailAlreadyExistsException("このメールアドレスは既に登録されています");
