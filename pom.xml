@@ -68,8 +68,8 @@
 			<artifactId>mysql-connector-j</artifactId>
 			<scope>runtime</scope>
 		</dependency>
-		<!-- H2：测试专用的内存数据库。跑测试时不需要真的装 MySQL，
-		     测试结束数据就自动消失，每次都是干净的环境 -->
+		<!-- H2：内存数据库，只在跑测试时使用（scope=test）。
+		     这样测试不需要先启动 MySQL，测试结束数据自动消失 -->
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>

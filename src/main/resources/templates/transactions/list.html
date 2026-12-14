@@ -12,11 +12,7 @@
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">記録一覧</h1>
-        <div class="d-flex gap-2">
-            <!-- 去月度统计页（饼图） -->
-            <a th:href="@{/summary}" class="btn btn-outline-primary">月次集計</a>
-            <a th:href="@{/transactions/new}" class="btn btn-primary">記録を追加</a>
-        </div>
+        <a th:href="@{/transactions/new}" class="btn btn-primary">記録を追加</a>
     </div>
 
     <table class="table table-striped bg-white align-middle">
@@ -53,6 +49,9 @@
         </tr>
         </tbody>
     </table>
+
+    <!-- 去月度统计页（按月的收支合计 + 支出饼图） -->
+    <a th:href="@{/summary}" class="btn btn-outline-primary">月次集計を見る</a>
 
 </div>
 </body>

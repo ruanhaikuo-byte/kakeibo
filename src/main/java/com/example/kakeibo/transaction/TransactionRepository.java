@@ -14,4 +14,4 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     //   WHERE user_id = ? AND transaction_date BETWEEN ? AND ?
     // 方法名拆开读：findBy / UserId / And / TransactionDate / Between
     List<Transaction> findByUserIdAndTransactionDateBetween(Long userId, LocalDate start, LocalDate end);
-}
+}
