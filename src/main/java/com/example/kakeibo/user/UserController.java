@@ -1,5 +1,6 @@
 package com.example.kakeibo.user;
 
+import com.example.kakeibo.common.BusinessException;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -33,7 +34,9 @@ public class UserController {
 
         try {
             userService.register(form);
-        } catch (IllegalArgumentException | EmailAlreadyExistsException e) {
+        } catch (BusinessException e) {
+            // BusinessException 包括"密码不一致"和它的子类 EmailAlreadyExistsException（邮箱已注册），
+            // 一个 catch 就能接住这两种情况，把提示显示在注册页上
             model.addAttribute("errorMessage", e.getMessage());
             return "register";
         }
