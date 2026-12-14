@@ -12,7 +12,11 @@
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">記録一覧</h1>
-        <a th:href="@{/transactions/new}" class="btn btn-primary">記録を追加</a>
+        <div class="d-flex gap-2">
+            <!-- 分类管理页的入口 -->
+            <a th:href="@{/categories}" class="btn btn-outline-secondary">カテゴリー管理</a>
+            <a th:href="@{/transactions/new}" class="btn btn-primary">記録を追加</a>
+        </div>
     </div>
 
     <table class="table table-striped bg-white align-middle">
